@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blinkit | Modern Grocery Delivery</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #fafafa;
+            color: #1a1a1a;
+        }
+
+        .modern-hero {
+            background-color: #f3f4f6;
+            background-image: radial-gradient(at 0% 0%, hsla(253,16%,7%,0) 0, transparent 50%), 
+                              radial-gradient(at 50% 0%, hsla(225,39%,30%,0.05) 0, transparent 50%), 
+                              radial-gradient(at 100% 0%, hsla(339,49%,30%,0.05) 0, transparent 50%);
+            transition: all 0.4s ease;
+            overflow: hidden;
+        }
+
+        .hero-hidden {
+            height: 0 !important;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+            margin: 0 !important;
+            opacity: 0;
+            border: none !important;
+        }
+
+        .product-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .product-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Modal Animation */
+        .modal-active {
+            opacity: 1 !important;
+            pointer-events: auto !important;
+            transform: scale(1) !important;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 z-[100] opacity-0 pointer-events-none transition-all duration-300">
+        <div class="bg-black text-white px-6 py-3 rounded-full shadow-2xl flex items-center gap-3">
+            <span id="toast-msg" class="text-sm font-medium">Added to cart</span>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-gray-100">
+        <div class="max-w-7xl mx-auto px-6 h-18 flex items-center justify-between gap-8 py-4">
+            <div class="flex-shrink-0 cursor-pointer" onclick="resetView()">
+                <h1 class="text-2xl font-extrabold tracking-tight">
+                    <span class="text-yellow-400">blink</span>it
+                </h1>
+            </div>
+
+            <!-- Search Field -->
+            <div class="flex-grow max-w-xl relative">
+                <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                <input 
+                    type="text" 
+                    id="productSearch"
+                    placeholder='Search "milk", "bread" or "chips"...'
+                    class="w-full bg-gray-50 border-none rounded-2xl py-3 pl-12 pr-4 text-sm focus:ring-2 focus:ring-yellow-400/50 transition-all outline-none"
+                    oninput="handleSearch(this.value)"
+                >
+            </div>
+
+            <div class="flex items-center gap-4">
+                <button onclick="toggleCart(true)" class="bg-black text-white px-5 py-2.5 rounded-2xl flex items-center gap-3 hover:bg-gray-800 transition-all">
+                    <i class="fas fa-shopping-bag text-sm"></i>
+                    <span id="cart-count-badge" class="text-sm font-bold">0</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="hero-section" class="modern-hero py-12 md:py-20 border-b border-gray-100">
+        <div class="max-w-7xl mx-auto px-6 grid md:grid-cols-2 items-center gap-12">
+            <div>
+                <h2 class="text-4xl md:text-6xl font-extrabold text-gray-900 leading-[1.1] mb-6">
+                    Fresh groceries, <br>delivered instantly.
+                </h2>
+                <p class="text-lg text-gray-500 mb-8 max-w-md font-medium">
+                    The quickest way to get your daily essentials delivered to your doorstep.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Product Grid -->
+    <main class="max-w-7xl mx-auto px-6 py-12">
+        <div class="mb-10 flex justify-between items-end">
+            <div>
+                <h3 id="grid-title" class="text-2xl font-extrabold text-gray-900">Recommended Products</h3>
+                <p id="grid-subtitle" class="text-sm text-gray-400">Fresh and handpicked for you</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6" id="product-grid">
+            <!-- Injected by JS -->
+        </div>
+    </main>
+
+    <!-- Product Detail Modal -->
+    <div id="product-modal" class="fixed inset-0 z-[100] flex items-center justify-center opacity-0 pointer-events-none transition-all duration-300">
+        <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="closeProductModal()"></div>
+        <div class="bg-white w-full max-w-2xl rounded-[32px] overflow-hidden relative shadow-2xl mx-4 transform scale-95 transition-transform duration-300" id="modal-content">
+            <button onclick="closeProductModal()" class="absolute top-6 right-6 w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center hover:bg-gray-200 transition-colors z-10">
+                <i class="fas fa-times"></i>
+            </button>
+            <div class="grid md:grid-cols-2">
+                <div class="bg-gray-50 aspect-square flex items-center justify-center text-[120px]" id="modal-img"></div>
+                <div class="p-8 flex flex-col justify-center">
+                    <span class="text-xs font-bold text-yellow-600 uppercase tracking-widest mb-2" id="modal-unit"></span>
+                    <h2 class="text-3xl font-extrabold mb-4" id="modal-name"></h2>
+                    <p class="text-gray-500 text-sm mb-8 leading-relaxed">
+                        High quality product sourced directly from the best farms and vendors. Packed with care to maintain freshness.
+                    </p>
+                    <div class="flex items-center justify-between mt-auto">
+                        <span class="text-2xl font-black" id="modal-price"></span>
+                        <button id="modal-add-btn" class="bg-yellow-400 text-black px-8 py-3 rounded-2xl font-bold hover:bg-yellow-500 transition-all active:scale-95">
+                            Add to Cart
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cart Drawer -->
+    <div id="cart-sidebar" class="fixed inset-0 z-[60] hidden">
+        <div class="absolute inset-0 bg-black/20 backdrop-blur-sm" onclick="toggleCart(false)"></div>
+        <div class="absolute right-0 top-0 w-full max-w-sm bg-white h-full shadow-2xl flex flex-col translate-x-full transition-transform duration-300" id="cart-container">
+            <div class="p-6 border-b flex items-center justify-between">
+                <h2 class="text-lg font-bold">My Basket</h2>
+                <button onclick="toggleCart(false)" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="cart-items" class="flex-grow overflow-y-auto p-6 space-y-6"></div>
+            <div id="cart-footer" class="p-6 bg-gray-50 border-t hidden">
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-gray-500 font-medium">Subtotal</span>
+                    <span id="total-price" class="font-bold text-xl">₹0</span>
+                </div>
+                <!-- Redirect to cart.html logic added -->
+                <button onclick="handleCheckout()" class="w-full bg-black text-white py-4 rounded-2xl font-bold hover:bg-gray-800 transition-all">Checkout</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'blinkit_cart_v3';
+        let cart = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+
+        const PRODUCTS = [
+            { id: 1, name: "Fresh Banana", price: 45, unit: "6 units", img: "🍌" },
+            { id: 2, name: "Red Onion", price: 32, unit: "1 kg", img: "🧅" },
+            { id: 3, name: "Full Cream Milk", price: 33, unit: "500 ml", img: "🥛" },
+            { id: 4, name: "Classic Salted", price: 20, unit: "50 g", img: "🥔" },
+            { id: 5, name: "Mineral Water", price: 20, unit: "1 L", img: "💧" },
+            { id: 6, name: "Brown Bread", price: 50, unit: "400 g", img: "🍞" },
+            { id: 7, name: "Red Tomatoes", price: 40, unit: "1 kg", img: "🍅" },
+            { id: 8, name: "Farm Eggs", price: 80, unit: "6 units", img: "🥚" }
+        ];
+
+        function init() {
+            renderProducts(PRODUCTS);
+            updateCartUI();
+        }
+
+        // --- View Management ---
+        function handleSearch(query) {
+            const hero = document.getElementById('hero-section');
+            const title = document.getElementById('grid-title');
+            const subtitle = document.getElementById('grid-subtitle');
+
+            if (query.trim().length > 0) {
+                // Remove hero section
+                hero.classList.add('hero-hidden');
+                title.innerText = `Search results for "${query}"`;
+                subtitle.innerText = `Showing available products`;
+            } else {
+                // Show hero section
+                hero.classList.remove('hero-hidden');
+                title.innerText = `Recommended Products`;
+                subtitle.innerText = `Fresh and handpicked for you`;
+            }
+
+            const filtered = PRODUCTS.filter(p => 
+                p.name.toLowerCase().includes(query.toLowerCase())
+            );
+            renderProducts(filtered);
+        }
+
+        function resetView() {
+            document.getElementById('productSearch').value = '';
+            handleSearch('');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // --- Checkout logic ---
+        function handleCheckout() {
+            // Check if cart is empty before redirecting
+            if (cart.length === 0) {
+                showToast("Your basket is empty!");
+                return;
+            }
+            // Navigate to cart.html
+            window.location.href = 'cart.html';
+        }
+
+        function renderProducts(data) {
+            const grid = document.getElementById('product-grid');
+            if (data.length === 0) {
+                grid.innerHTML = '<div class="col-span-full py-20 text-center text-gray-400 font-bold">No products found for this search.</div>';
+                return;
+            }
+            grid.innerHTML = data.map(p => `
+                <div class="product-card bg-white rounded-3xl p-4 border border-gray-100 flex flex-col" onclick="showProductDetail(${p.id})">
+                    <div class="aspect-square bg-gray-50 rounded-2xl flex items-center justify-center text-5xl mb-4">${p.img}</div>
+                    <div class="flex flex-col flex-grow">
+                        <span class="text-[10px] font-bold text-gray-400 mb-1 uppercase tracking-tighter">${p.unit}</span>
+                        <h3 class="text-sm font-bold text-gray-900 mb-4 line-clamp-1">${p.name}</h3>
+                        <div class="mt-auto flex items-center justify-between" onclick="event.stopPropagation()">
+                            <span class="font-extrabold text-sm">₹${p.price}</span>
+                            <button onclick="addToCart(${p.id})" class="bg-yellow-400 text-black text-[10px] font-extrabold px-4 py-2 rounded-xl hover:bg-yellow-500 transition-all">
+                                ADD
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function showProductDetail(id) {
+            const product = PRODUCTS.find(p => p.id === id);
+            document.getElementById('modal-img').innerText = product.img;
+            document.getElementById('modal-name').innerText = product.name;
+            document.getElementById('modal-unit').innerText = product.unit;
+            document.getElementById('modal-price').innerText = `₹${product.price}`;
+            
+            const addBtn = document.getElementById('modal-add-btn');
+            addBtn.onclick = () => {
+                addToCart(product.id);
+                closeProductModal();
+            };
+
+            const modal = document.getElementById('product-modal');
+            const content = document.getElementById('modal-content');
+            modal.classList.add('modal-active');
+            content.classList.remove('scale-95');
+            content.classList.add('scale-100');
+        }
+
+        function closeProductModal() {
+            const modal = document.getElementById('product-modal');
+            const content = document.getElementById('modal-content');
+            modal.classList.remove('modal-active');
+            content.classList.add('scale-95');
+            content.classList.remove('scale-100');
+        }
+
+        function addToCart(id) {
+            const product = PRODUCTS.find(p => p.id === id);
+            const exists = cart.find(item => item.id === id);
+            
+            if (exists) {
+                exists.quantity++;
+            } else {
+                cart.push({ ...product, quantity: 1 });
+            }
+            
+            saveAndSync();
+            showToast(`${product.name} added to basket`);
+        }
+
+        function removeFromCart(id) {
+            const index = cart.findIndex(item => item.id === id);
+            if (cart[index].quantity > 1) {
+                cart[index].quantity--;
+            } else {
+                cart.splice(index, 1);
+            }
+            saveAndSync();
+        }
+
+        function saveAndSync() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const badge = document.getElementById('cart-count-badge');
+            const container = document.getElementById('cart-items');
+            const footer = document.getElementById('cart-footer');
+            const totalDisplay = document.getElementById('total-price');
+
+            const count = cart.reduce((s, i) => s + i.quantity, 0);
+            const total = cart.reduce((s, i) => s + (i.price * i.quantity), 0);
+
+            badge.innerText = count;
+            totalDisplay.innerText = `₹${total}`;
+
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center opacity-20 py-20 text-center">
+                        <i class="fas fa-shopping-basket text-6xl mb-4"></i>
+                        <p class="font-bold">Your basket is empty</p>
+                    </div>`;
+                footer.classList.add('hidden');
+            } else {
+                container.innerHTML = cart.map(item => `
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 bg-gray-50 rounded-xl flex items-center justify-center text-2xl">${item.img}</div>
+                        <div class="flex-grow">
+                            <p class="text-sm font-bold">${item.name}</p>
+                            <p class="text-xs text-gray-400">₹${item.price} • ${item.unit}</p>
+                        </div>
+                        <div class="flex items-center gap-3 bg-gray-100 rounded-xl px-2 py-1">
+                            <button onclick="removeFromCart(${item.id})" class="p-1"><i class="fas fa-minus text-[10px]"></i></button>
+                            <span class="text-xs font-bold">${item.quantity}</span>
+                            <button onclick="addToCart(${item.id})" class="p-1"><i class="fas fa-plus text-[10px]"></i></button>
+                        </div>
+                    </div>
+                `).join('');
+                footer.classList.remove('hidden');
+            }
+        }
+
+        function toggleCart(show) {
+            const sidebar = document.getElementById('cart-sidebar');
+            const container = document.getElementById('cart-container');
+            if (show) {
+                sidebar.classList.remove('hidden');
+                setTimeout(() => container.style.transform = 'translateX(0)', 10);
+            } else {
+                container.style.transform = 'translateX(100%)';
+                setTimeout(() => sidebar.classList.add('hidden'), 300);
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2000);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
